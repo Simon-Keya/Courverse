@@ -95,7 +95,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           onMenuClick={() => setMobileOpen(true)}
           searchPlaceholder="Search users, courses, reports…"
           userName={displayName}
-          userAvatarUrl={user?.avatarUrl || "/placeholder-course.jpg"}
+          userAvatarUrl="/placeholder-course.jpg"
           profileHref="/admin/settings"
           notificationCount={0}
         />

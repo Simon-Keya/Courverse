@@ -56,6 +56,9 @@ export const certificatesApi = {
     return data.certificates ?? [];
   },
 
+  /** Compatibility name used by learner-facing query hooks. */
+  myCertificates: async (): Promise<CertificateItem[]> => certificatesApi.mine(),
+
   eligibility: async (courseId: string): Promise<Eligibility> => {
     const { data } = await apiClient.get<Eligibility>(
       `/courses/${courseId}/certificate/eligibility`,

@@ -1,4 +1,4 @@
-import { Category, Course, Publisher, Testimonial } from "@/types/course";
+import type { Category, Course, Publisher, Testimonial } from "@/types/course";
 
 export const categories: Category[] = [
   { id: "1", name: "Web Development", slug: "web-development", description: "Build modern websites and web apps.", courseCount: 128, icon: "Code2" },

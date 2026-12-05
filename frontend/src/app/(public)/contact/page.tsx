@@ -18,7 +18,7 @@ export default function ContactPage() {
       <div className="mx-auto max-w-2xl text-center">
         <h1 className="font-heading text-4xl font-bold text-text sm:text-5xl">Get in touch</h1>
         <p className="mt-4 text-lg text-text-secondary">
-          Questions about courses, publishing, or your account? We're happy to help.
+          Questions about courses, publishing, or your account? We&apos;re happy to help.
         </p>
       </div>
 
@@ -42,7 +42,7 @@ export default function ContactPage() {
             <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
               <CheckCircle2 className="h-10 w-10 text-primary" />
               <p className="font-heading text-lg font-semibold text-text">Message sent</p>
-              <p className="text-sm text-text-secondary">We'll get back to you within one business day.</p>
+              <p className="text-sm text-text-secondary">We&apos;ll get back to you within one business day.</p>
             </div>
           ) : (
             <form

@@ -54,7 +54,7 @@ export default function PricingPage() {
           <ul className="mt-6 space-y-3 text-sm text-text">
             <li className="flex items-start gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Course completion is required before certificate checkout.</li>
             <li className="flex items-start gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Any applicable price and currency are shown before payment.</li>
-            <li className="flex items-start gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Available payment methods depend on the learner's country and course currency.</li>
+            <li className="flex items-start gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Available payment methods depend on the learner&apos;s country and course currency.</li>
           </ul>
           <p className="mt-8 rounded-card border border-border bg-background-secondary p-4 text-xs text-text-secondary">Stripe is the primary international payment provider where enabled. Paystack supports eligible Kenya-based KES checkout. Payment is optional and does not unlock course learning.</p>
         </article>

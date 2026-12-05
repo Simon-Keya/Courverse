@@ -13,7 +13,7 @@ export default function WishlistPage() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const qc = useQueryClient();
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["wishlist"],
     queryFn: () => wishlistApi.list(),
     enabled: isAuthenticated,

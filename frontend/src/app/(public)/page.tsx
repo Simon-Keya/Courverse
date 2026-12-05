@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { FeaturedCourses } from "@/components/course/FeaturedCourses";
 
 export default function HomePage() {
@@ -19,14 +19,12 @@ export default function HomePage() {
             languages, and professional development.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild>
-              <Link href="/courses">
-                Browse courses <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link href="/categories">Explore categories</Link>
-            </Button>
+            <Link href="/courses" className={buttonVariants()}>
+              Browse courses <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link href="/categories" className={buttonVariants({ variant: "outline" })}>
+              Explore categories
+            </Link>
           </div>
           <form action="/search" className="mt-10 flex max-w-md items-center gap-2 rounded-input border border-border bg-white p-1.5 shadow-sm">
             <Search className="ml-2 h-5 w-5 shrink-0 text-text-secondary" />
@@ -53,9 +51,9 @@ export default function HomePage() {
               Explore available courses, build your skills and track your progress.
             </p>
           </div>
-          <Button asChild>
-            <Link href="/courses">Browse courses</Link>
-          </Button>
+          <Link href="/courses" className={buttonVariants()}>
+            Browse courses
+          </Link>
         </div>
       </section>
     </>

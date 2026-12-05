@@ -60,7 +60,7 @@ export default function AssessmentPage({
     }>;
   } | null>(null);
 
-  const questions: Question[] = attempt?.questions ?? [];
+  const questions = useMemo<Question[]>(() => attempt?.questions ?? [], [attempt?.questions]);
 
   const canSubmit = useMemo(() => {
     if (!attempt || result) return false;

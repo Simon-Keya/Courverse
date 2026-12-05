@@ -8,10 +8,12 @@
     "start": "next start",
     "lint": "eslint",
     "prepare": "husky || true",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "typecheck:e2e": "tsc --noEmit -p tsconfig.e2e.json",
+    "e2e:setup": "npm install --no-save --package-lock=false --ignore-scripts \"@playwright/test@1.65.2\" && npx playwright install chromium"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
@@ -62,7 +64,7 @@
     "vitest": "^4.1.12"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.22.1"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [

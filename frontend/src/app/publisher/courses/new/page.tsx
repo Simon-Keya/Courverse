@@ -41,7 +41,7 @@ export default function NewCoursePage() {
     setLoading(true);
     try {
       const price = form.isFree ? 0 : parseFloat(form.price) || 0;
-      const course = await publisherApi.createCourse({
+      await publisherApi.createCourse({
         title: form.title.trim(),
         description: form.description.trim(),
         shortDescription: form.shortDescription.trim() || undefined,
@@ -62,7 +62,13 @@ export default function NewCoursePage() {
       toast.success("Course created as draft");
       router.push(`/publisher/courses`);
     } catch (err: unknown) {
-      toast.error(err?.message || "Failed to create course");
+      const message =
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err && typeof err.message === "string"
+            ? err.message
+            : "Failed to create course";
+      toast.error(message);
     } finally {
       setLoading(false);
     }

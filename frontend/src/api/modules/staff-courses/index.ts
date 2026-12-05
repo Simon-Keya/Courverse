@@ -140,7 +140,7 @@ export const staffCoursesApi = {
   uploadLessonAsset: async (courseId: string, lessonVersionId: string, file: File, title: string) => {
     const init = await apiClient.post<{ assetId: string; uploadUrl: string; method: "POST"; formFields: Record<string, string> }>(`/staff/courses/${courseId}/assets/upload-url`, { fileName: file.name, contentType: file.type, sizeBytes: file.size });
     const form = new FormData();
-    Object.entries(init.data.formFields).forEach(([key, value]) => form.append(key, value));
+    Object.entries(init.data.formFields).forEach(([key, value]) => form.append(key, String(value)));
     form.append("file", file);
     const uploaded = await fetch(init.data.uploadUrl, { method: "POST", body: form });
     if (!uploaded.ok) throw new Error("The file could not be uploaded to storage");

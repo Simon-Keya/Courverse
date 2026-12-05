@@ -26,7 +26,7 @@ export default function ResetPasswordPage() {
   return (
     <div>
       <h1 className="font-heading text-2xl font-bold text-text">Set a new password</h1>
-      <p className="mt-2 text-sm text-text-secondary">Choose a strong password you haven't used before.</p>
+      <p className="mt-2 text-sm text-text-secondary">Choose a strong password you haven&apos;t used before.</p>
 
       <form
         className="mt-8 space-y-5"

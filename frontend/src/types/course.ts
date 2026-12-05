@@ -103,6 +103,14 @@ export interface Category {
   icon?: string;
 }
 
+export interface Testimonial {
+  id: string;
+  name: string;
+  role: string;
+  avatarUrl?: string;
+  quote: string;
+}
+
 /** UI-facing course model */
 export interface Course {
   id: string;
@@ -171,6 +179,21 @@ export function normalizeCourse(raw: unknown): Course {
     ? difficultyMap[data.difficulty] || data.difficulty
     : data.level;
 
+  const category =
+    typeof data.category === "string" || data.category == null
+      ? data.category ?? undefined
+      : {
+          id: data.category.id,
+          name: data.category.name,
+          slug:
+            data.category.slug ||
+            data.category.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") ||
+            data.category.id,
+          description: data.category.description ?? undefined,
+          courseCount: data.category.courseCount,
+          icon: data.category.icon,
+        };
+
   return {
     id: data.id,
     title: data.title,
@@ -179,8 +202,8 @@ export function normalizeCourse(raw: unknown): Course {
     shortDescription: data.shortDescription ?? undefined,
     thumbnailUrl: data.thumbnailUrl || "/placeholder-course.jpg",
     publisher,
-    category: data.category ?? undefined,
-    level: difficulty,
+    category,
+    level: difficulty ?? undefined,
     difficulty: data.difficulty ?? undefined,
     rating: data.rating ?? 0,
     reviewCount: data.reviewCount ?? data.ratingCount ?? 0,

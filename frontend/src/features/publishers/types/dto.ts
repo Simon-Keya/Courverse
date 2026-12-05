@@ -71,11 +71,9 @@ export interface GetPublisherResponse {
   publisher: Publisher;
 }
 
-export interface GetPublishersResponse
-  extends PaginatedResponse<Publisher> {}
+export type GetPublishersResponse = PaginatedResponse<Publisher>;
 
-export interface GetPublisherCoursesResponse
-  extends PaginatedResponse<PublisherCourse> {}
+export type GetPublisherCoursesResponse = PaginatedResponse<PublisherCourse>;
 
 export interface GetPublisherReviewsResponse
   extends PaginatedResponse<PublisherReview> {

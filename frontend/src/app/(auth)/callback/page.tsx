@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 /**
  * Social OAuth is not configured for this deployment.
@@ -21,9 +20,12 @@ export default function AuthCallbackPage() {
       <p className="mt-2 text-sm text-text-secondary">
         OAuth is not connected yet. Use email and password to sign in.
       </p>
-      <Button className="mt-8 w-full" asChild>
-        <Link href="/login">Back to login</Link>
-      </Button>
+      <Link
+        href="/login"
+        className="mt-8 inline-flex h-10 w-full items-center justify-center rounded-btn bg-primary px-5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-primary-hover"
+      >
+        Back to login
+      </Link>
     </div>
   );
 }

@@ -63,7 +63,7 @@ export function useCompleteLesson() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (lessonId: string) => progressApi.completeLesson(lessonId),
-    onSuccess: (_data, lessonId) => {
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["progress"] });
       qc.invalidateQueries({ queryKey: ["enrollments"] });
       qc.invalidateQueries({ queryKey: ["course"] });

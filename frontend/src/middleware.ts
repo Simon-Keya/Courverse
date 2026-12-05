@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
 
 /**
  * Authentication cookies are issued by the Go API host and are HttpOnly.
@@ -8,7 +7,7 @@ import type { NextRequest } from "next/server";
  * AuthProvider resolves the session through GET /auth/me; the Go API enforces
  * authorization on every protected operation.
  */
-export function middleware(_request: NextRequest) {
+export function middleware() {
   return NextResponse.next();
 }
 

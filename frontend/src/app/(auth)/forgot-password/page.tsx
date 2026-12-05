@@ -16,7 +16,7 @@ export default function ForgotPasswordPage() {
         </span>
         <h1 className="mt-5 font-heading text-2xl font-bold text-text">Check your email</h1>
         <p className="mt-2 text-sm text-text-secondary">
-          If an account exists for that email, we've sent a link to reset your password.
+          If an account exists for that email, we&apos;ve sent a link to reset your password.
         </p>
         <Link href="/login" className="mt-8 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-hover">
           <ArrowLeft className="h-4 w-4" /> Back to login
@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
 
       <h1 className="mt-4 font-heading text-2xl font-bold text-text">Forgot your password?</h1>
       <p className="mt-2 text-sm text-text-secondary">
-        Enter the email linked to your account and we'll send you a reset link.
+        Enter the email linked to your account and we&apos;ll send you a reset link.
       </p>
 
       <form

@@ -22,7 +22,7 @@ export default function CoursesPage() {
     Advanced: "advanced",
   };
 
-  const { data, isLoading, isError } = useCourses({
+  const { data, isLoading, isError, refetch } = useCourses({
     page,
     limit: 12,
     search: query || undefined,
@@ -59,8 +59,6 @@ export default function CoursesPage() {
   }, [sourceCourses, query, category, level, usingMock]);
 
   const total = usingMock ? filtered.length : data?.meta?.total ?? filtered.length;
-  const showError = isError && !usingMock;
-  const showEmpty = !isLoading && !showError && filtered.length === 0;
 
   return (
     <>
@@ -154,6 +152,20 @@ export default function CoursesPage() {
           <div className="mt-16 flex flex-col items-center justify-center gap-3 py-20">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <p className="text-sm text-text-secondary">Loading courses…</p>
+          </div>
+        ) : isError && !usingMock ? (
+          <div role="alert" className="mt-10 rounded-card border border-border bg-card px-6 py-12 text-center">
+            <p className="font-heading font-semibold text-text">Courses are temporarily unavailable</p>
+            <p className="mt-1 text-sm text-text-secondary">
+              We couldn&apos;t load the course catalogue. Please check your connection and try again.
+            </p>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="mt-4 text-sm font-semibold text-primary hover:underline"
+            >
+              Try again
+            </button>
           </div>
         ) : filtered.length === 0 ? (
           <div className="mt-10 rounded-card border border-dashed border-border py-16 text-center">

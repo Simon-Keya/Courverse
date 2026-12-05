@@ -1,0 +1,194 @@
+openapi: 3.1.0
+info:
+  title: Courverse API
+  version: 1.0.0
+  description: Initial Stage 1 contract skeleton. Expand all schemas and operations before Stage 2 implementation.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+paths:
+  /courses:
+    get:
+      operationId: listCourses
+      security: []
+      summary: List published courses
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: page_size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: category
+          schema: { type: string }
+      responses:
+        '200':
+          description: Published course page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoursePage'
+  /courses/{slug}:
+    get:
+      operationId: getCourseBySlug
+      security: []
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Published course details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '404': { $ref: '#/components/responses/NotFound' }
+  /me/enrollments:
+    post:
+      operationId: enrollInCourse
+      summary: Enrol in a free course
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [course_id]
+              properties:
+                course_id: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Created or existing enrolment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Enrollment' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /me/completions/{completion_id}/certificate-orders:
+    post:
+      operationId: createCertificateOrder
+      summary: Create or retrieve a paid certificate order for an eligible completion
+      parameters:
+        - in: path
+          name: completion_id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, minLength: 16, maxLength: 128 }
+      responses:
+        '201':
+          description: Certificate order created or returned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CertificateOrder' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /payments/methods:
+    get:
+      operationId: listEligiblePaymentMethods
+      summary: List payment methods eligible for the learner country and optional course currency
+      parameters:
+        - in: query
+          name: courseId
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Eligible providers and channels }
+  /auth/payment-country:
+    patch:
+      operationId: updatePaymentCountry
+      summary: Save the learner billing country for payment eligibility
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [countryCode]
+              properties:
+                countryCode: { type: string, minLength: 2, maxLength: 2 }
+      responses:
+        '200': { description: Billing country updated }
+  /payments/paystack/{reference}/status:
+    get:
+      operationId: getPaystackPaymentStatus
+      summary: Get an authenticated learner's Paystack payment status
+      parameters:
+        - in: path
+          name: reference
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Payment and certificate-order status }
+  /payments/paystack/webhook:
+    post:
+      operationId: paystackWebhook
+      security: []
+      summary: Receive signed Paystack event; verify transaction before certificate fulfilment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200': { description: Callback accepted or already processed }
+        '400': { description: Invalid callback }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: courverse_session
+  schemas:
+    Course:
+      type: object
+      required: [id, slug, title, certificate_mode]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        title: { type: string }
+        description: { type: string }
+        access_mode: { type: string, enum: [FREE] }
+        certificate_mode: { type: string, enum: [DISABLED, FREE, PAID] }
+        certificate_price_minor: { type: integer, minimum: 0 }
+        certificate_currency: { type: string, minLength: 3, maxLength: 3 }
+    CoursePage:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Course' } }
+        meta:
+          type: object
+          properties:
+            page: { type: integer }
+            page_size: { type: integer }
+            total: { type: integer }
+    Enrollment:
+      type: object
+      required: [id, course_id, status, enrolled_at]
+      properties:
+        id: { type: string, format: uuid }
+        course_id: { type: string, format: uuid }
+        status: { type: string, enum: [ACTIVE, COMPLETED, DROPPED] }
+        enrolled_at: { type: string, format: date-time }
+    CertificateOrder:
+      type: object
+      required: [id, completion_id, amount_minor, currency, status]
+      properties:
+        id: { type: string, format: uuid }
+        completion_id: { type: string, format: uuid }
+        amount_minor: { type: integer, minimum: 1 }
+        currency: { type: string, minLength: 3, maxLength: 3 }
+        status: { type: string, enum: [PENDING, PAID, FAILED, CANCELLED, EXPIRED] }
+  responses:
+    NotFound:
+      description: Resource not found
+    Conflict:
+      description: Business state conflict or idempotency conflict

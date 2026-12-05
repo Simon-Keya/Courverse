@@ -1,0 +1,18 @@
+version: "2"
+sql:
+  - engine: "postgresql"
+    schema:
+      - "db/migrations/000001_initial_schema.up.sql"
+      - "db/sqlc/catalogue-schema.sql"
+    queries: "db/queries"
+    gen:
+      go:
+        package: "dbgen"
+        out: "internal/database/generated"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - db_type: "pg_catalog.timestamptz"
+            go_type: "time.Time"

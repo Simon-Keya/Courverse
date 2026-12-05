@@ -1,0 +1,4 @@
+-- DESTRUCTIVE: rollback removes the complete Courverse schema. Use only for a disposable DB.
+DROP TABLE IF EXISTS outbox_events,xp_transactions,audit_logs,notifications,certificates,refunds,payment_events,payments,certificate_orders,learning_events,course_completions,assessment_responses,assessment_attempts,lesson_progress,module_progress,course_entitlements,enrollments,assessment_answer_keys,assessment_options,assessment_questions,assessment_versions,assessments,lesson_resources,lesson_versions,lessons,course_modules,course_staff,course_categories,course_versions,courses,categories,role_permissions,user_roles,permissions,roles,password_reset_tokens,email_verification_tokens,sessions,users CASCADE;
+DROP FUNCTION IF EXISTS enforce_certificate_fulfilment() CASCADE;
+DROP TYPE IF EXISTS outbox_status,certificate_status,payment_status,order_status,assessment_attempt_status,enrollment_status,certificate_mode,course_access_mode,course_status CASCADE;

@@ -1,0 +1,149 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: courverse-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: courverse
+      POSTGRES_USER: courverse
+      POSTGRES_PASSWORD: courverse-local-only
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - courverse_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U courverse -d courverse"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    image: migrate/migrate:v4.18.2
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./db/migrations:/migrations:ro
+    command: ["-path", "/migrations", "-database", "postgres://courverse:courverse-local-only@postgres:5432/courverse?sslmode=disable", "up"]
+    restart: "no"
+  api:
+    build: .
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      APP_NAME: ${APP_NAME:-courverse-api}
+      HTTP_ADDR: ":8080"
+      API_PREFIX: ${API_PREFIX:-/api/v1}
+      DATABASE_URL: postgres://courverse:courverse-local-only@postgres:5432/courverse?sslmode=disable
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-lax}
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?Set ACCESS_TOKEN_SECRET in .env}
+      OUTBOX_ENCRYPTION_KEY: ${OUTBOX_ENCRYPTION_KEY:?Set OUTBOX_ENCRYPTION_KEY in .env}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
+      REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL:-720h}
+      ARGON2_MEMORY_KIB: ${ARGON2_MEMORY_KIB:-65536}
+      ARGON2_ITERATIONS: ${ARGON2_ITERATIONS:-3}
+      ARGON2_PARALLELISM: ${ARGON2_PARALLELISM:-2}
+      ARGON2_SALT_BYTES: ${ARGON2_SALT_BYTES:-16}
+      ARGON2_KEY_BYTES: ${ARGON2_KEY_BYTES:-32}
+      LOG_LEVEL: ${LOG_LEVEL:-debug}
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
+      STORAGE_PUBLIC_ENDPOINT: ${STORAGE_PUBLIC_ENDPOINT:-}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-courverse-assets}
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-}
+      STORAGE_REGION: ${STORAGE_REGION:-us-east-1}
+      STORAGE_USE_SSL: ${STORAGE_USE_SSL:-false}
+      CLAMAV_ADDRESS: ${CLAMAV_ADDRESS:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1G
+  minio:
+    image: minio/minio:RELEASE.2025-02-07T23-21-09Z
+    profiles: ["assets"]
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_KEY:-minioadmin-local-only-change-me}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - courverse_assets:/data
+  minio-init:
+    image: minio/mc:RELEASE.2025-02-08T19-14-21Z
+    profiles: ["assets"]
+    depends_on:
+      minio:
+        condition: service_started
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["until mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD} && mc ready local; do sleep 2; done; mc mb --ignore-existing local/$${STORAGE_BUCKET} && mc anonymous set none local/$${STORAGE_BUCKET} && mc cors set local/$${STORAGE_BUCKET} /config/minio-cors.json"]
+    volumes:
+      - ./infrastructure/minio-cors.json:/config/minio-cors.json:ro
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_KEY:-minioadmin-local-only-change-me}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-courverse-assets}
+  clamav:
+    image: clamav/clamav:1.4
+    profiles: ["assets"]
+    ports:
+      - "127.0.0.1:3310:3310"
+    volumes:
+      - clamav_data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "clamdscan --ping 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+  worker:
+    build: .
+    profiles: ["worker"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgres://courverse:courverse-local-only@postgres:5432/courverse?sslmode=disable
+      OUTBOX_ENCRYPTION_KEY: ${OUTBOX_ENCRYPTION_KEY:?Set OUTBOX_ENCRYPTION_KEY in .env}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-true}
+      OUTBOX_POLL_INTERVAL: ${OUTBOX_POLL_INTERVAL:-3s}
+    entrypoint: ["/app/courverse-worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+volumes:
+  courverse_pgdata:
+  courverse_assets:
+  clamav_data:

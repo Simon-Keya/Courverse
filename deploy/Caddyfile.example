@@ -1,0 +1,12 @@
+# Replace both hostnames before loading this configuration.
+# Caddy terminates TLS and proxies to loopback-only published Compose ports.
+
+courverse.example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:3000
+}
+
+api.courverse.example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8080
+}

@@ -1,0 +1,211 @@
+Stage 6 administration foundation and modular-monolith architecture clarification
+
+Added:
+- backend/internal/admin/repository.go — administrative read models for users, overview and audit history
+- backend/internal/httpapi/handlers/admin.go — HTTP adapters for administration read models
+- backend/docs/architecture/13-modular-monolith-package-map.md — current package map, dependency rules and honest boundary assessment
+
+Changed:
+- backend/internal/app/router.go — permission-protected staff admin endpoints
+- backend/docs/architecture/decisions/ADR-001-modular-monolith.md — accepted deployment baseline
+- frontend/src/app/admin/users/page.tsx — searchable user directory
+- frontend/src/app/admin/reports/page.tsx — operational aggregate report cards
+- frontend/src/app/admin/logs/page.tsx — audit history table
+- frontend/src/api/modules/admin/index.ts — actual backend overview/users endpoints
+- frontend/src/app/admin/dashboard/page.tsx — live total-user metric
+- README.md, PROJECT-HANDOVER.md, IMPLEMENTATION-CHANGELOG.md — updated progress and caveats
+
+No new database migration is required. The endpoints use existing users, roles, user_roles, courses, enrollments, certificates and audit_logs tables and existing users.read, reports.read and audit.read permissions.
+
+Stage 2 continuation (refresh-token replay hardening):
+- backend/internal/database/dbq/querier.go
+- backend/internal/identity/repository.go
+- backend/db/queries/identity.sql
+- backend/docs/STAGE-2-IMPLEMENTATION.md
+- backend/docs/EXTERNAL-VERIFICATION-STAGE2.md (new)
+- backend/internal/database/dbq/README.md
+- backend/README.md
+- README.md
+- PROJECT-HANDOVER.md
+- IMPLEMENTATION-CHANGELOG.md
+
+
+Stage 2 continuation (2026-12-03):
+- .github/workflows/backend-ci.yml (new active root workflow; SQLC generation validation)
+- backend/internal/identity/repository.go
+- backend/internal/identity/repository_integration_test.go
+- backend/internal/httpapi/handlers/auth.go
+- backend/internal/httpapi/handlers/auth_test.go (new)
+- backend/.github/workflows/ci.yml (removed; relocated to root .github/workflows)
+- backend/docs/STAGE-2-IMPLEMENTATION.md
+- backend/docs/EXTERNAL-VERIFICATION-STAGE2.md (new)
+- backend/README.md
+- PROJECT-HANDOVER.md
+- IMPLEMENTATION-CHANGELOG.md
+- README.md
+- PATCH-README.md
+
+
+Stage 2 source completion (2026-12-03):
+- backend/internal/outbox/repository.go — race-free query initialization
+- backend/internal/outbox/repository_integration_test.go — concurrent worker claim coverage
+- backend/internal/httpapi/middleware/middleware.go — process-local auth endpoint rate limiting
+- backend/internal/httpapi/middleware/rate_limit_test.go — rate limit behavior tests
+- backend/internal/app/router.go — auth route limits and explicit trusted proxy configuration
+- backend/internal/config/config.go — worker validation, secure production cookie/CORS/proxy validation
+- backend/internal/config/config_test.go — worker, origin, cookie and trusted proxy validation tests
+- backend/internal/identity/service.go — registration password bounds
+- backend/internal/identity/repository_integration_test.go — verified login/logout lifecycle coverage
+- backend/.env.example — trusted proxy CIDR configuration
+- .github/workflows/backend-ci.yml — SQLC generation and vet
+- backend/docs/STAGE-2-IMPLEMENTATION.md — completed source checklist and external acceptance list
+- backend/docs/EXTERNAL-VERIFICATION-STAGE2.md — external-only verification runbook
+- backend/internal/database/dbq/README.md — repository/query-layer boundary clarification
+- backend/README.md, README.md, PROJECT-HANDOVER.md, IMPLEMENTATION-CHANGELOG.md — completion and handover status
+- backend/docs/STAGE-3-IMPLEMENTATION.md — clarified that Stage 2 repository work is complete and feature SQL extraction is later-stage scope
+
+
+Stage 6 administration and platform operations (2026-12-03):
+- backend/internal/admin/repository.go — guarded account status and role workflows, reporting, audit, payment, contributor and XP read models
+- backend/internal/admin/repository_test.go — pagination bounds tests
+- backend/internal/admin/repository_integration_test.go — PostgreSQL status/session/audit and role privilege tests
+- backend/internal/httpapi/handlers/admin.go — Stage 6 admin HTTP handlers
+- backend/internal/app/router.go — permission-protected Stage 6 staff routes
+- backend/db/migrations/000007_stage6_admin_operations.up.sql — admin query indexes
+- backend/db/migrations/000007_stage6_admin_operations.down.sql — rollback
+- backend/db/tests/assert_schema.sql — Stage 6 migration/index/permission assertions
+- backend/api/openapi.yaml — Stage 6 admin API paths
+- backend/docs/STAGE-6-IMPLEMENTATION.md — Stage 6 scope, permission matrix and acceptance
+- backend/docs/architecture/12-implementation-roadmap.md — Stage 5/6 roadmap alignment
+- frontend/src/api/modules/admin/index.ts — admin API contracts and staff-course endpoints
+- frontend/src/hooks/use-catalog.ts — corrected admin overview query
+- frontend/src/app/admin/dashboard/page.tsx — live operational overview and review queue
+- frontend/src/app/admin/users/page.tsx — paginated user and role administration
+- frontend/src/app/admin/courses/page.tsx — staff-visible course operations list
+- frontend/src/app/admin/payments/page.tsx — read-only payment ledger
+- frontend/src/app/admin/publishers/page.tsx — internal staff contributors
+- frontend/src/app/admin/rewards/page.tsx — XP leaderboard
+- frontend/src/app/admin/reports/page.tsx — operational reports
+- frontend/src/app/admin/logs/page.tsx — paginated audit history
+- frontend/src/app/admin/settings/page.tsx — deployment operations guidance
+- frontend/src/app/admin/layout.tsx — updated admin navigation
+- backend/README.md, README.md, PROJECT-HANDOVER.md, IMPLEMENTATION-CHANGELOG.md — Stage 6 status and handover
+- backend/docs/EXTERNAL-VERIFICATION-STAGE6.md — staging and external acceptance runbook
+
+- frontend/src/app/(public)/pricing/page.tsx — aligned learner pricing copy with free learning and optional certificates
+- frontend/src/app/(public)/publishers/page.tsx and [id]/page.tsx — legacy public publisher routes redirect to courses
+- frontend/src/app/(public)/publishers/[id]/layout.tsx — removed legacy publisher metadata API dependency
+- frontend/src/app/publisher/layout.tsx — legacy publisher workspace redirects to staff Course Studio
+- frontend/src/app/(public)/page.tsx — removed unsupported publisher acquisition CTA
+- frontend/src/components/layout/Header.tsx and Footer.tsx — removed legacy publisher navigation/claims
+- frontend/src/app/sitemap.ts — removed retired publisher discovery URL
+- frontend/src/app/layout.tsx — updated platform metadata to remove retired publisher model
+- frontend/src/permissions/roles.ts and frontend/src/api/modules/auth/index.ts — legacy publisher role routes to supported course experience
+- frontend/src/hooks/use-catalog.ts and frontend/src/hooks/use-admin.ts — removed dead publisher API hooks
+
+- backend/internal/identity/admin.go — identity-owned account status and guarded role mutation workflows
+- backend/docs/architecture/13-modular-monolith-package-map.md — admin read-model and identity mutation ownership clarification
+- frontend/src/permissions/roles.test.ts — legacy publisher compatibility route expectation
+frontend/src/app/admin/users/page.tsx — accessible account status confirmation workflow
+backend/docs/STAGE-6-IMPLEMENTATION.md — documented Stage 6 UX hardening
+IMPLEMENTATION-CHANGELOG.md — recorded Stage 6 follow-up
+
+Stage 7 production-hardening increment (2026-12-03)
+- .github/workflows/frontend-ci.yml
+- .github/workflows/backend-ci.yml
+- backend/cmd/api/main.go
+- backend/internal/app/router.go
+- backend/internal/httpapi/middleware/security_headers.go
+- backend/internal/httpapi/middleware/security_headers_test.go
+- backend/internal/httpapi/middleware/access_log.go
+- backend/internal/httpapi/handlers/certificates.go
+- backend/internal/httpapi/handlers/certificates_test.go
+- backend/docs/STAGE-7-IMPLEMENTATION.md
+- backend/docs/STAGE-7-HARDENING-AND-ACCEPTANCE.md
+- IMPLEMENTATION-CHANGELOG.md
+- PROJECT-HANDOVER.md
+
+Stage 7 production hardening continuation (2026-12-03):
+- backend/cmd/api/main.go
+- backend/cmd/api/healthcheck_test.go
+- backend/Dockerfile
+- backend/docker-compose.yml
+- backend/docs/STAGE-7-IMPLEMENTATION.md
+- backend/docs/STAGE-7-HARDENING-AND-ACCEPTANCE.md
+- IMPLEMENTATION-CHANGELOG.md
+- CHANGED-FILES.txt
+
+Stage 7 continuation: PostgreSQL backup/restore/retention scripts, disaster-recovery runbook, Compose health readiness, backend CI shell syntax validation.
+Stage 7 incident response: backend/docs/STAGE-7-INCIDENT-RESPONSE.md.
+
+
+Final deployment and launch preparation (2026-12-03):
+- deploy/compose.production.yml
+- deploy/.env.production.example
+- deploy/.gitignore
+- deploy/Caddyfile.example
+- deploy/README.md
+- deploy/validate-production-env.py
+- frontend/Dockerfile
+- frontend/.dockerignore
+- frontend/src/app/api/health/route.ts
+- frontend/next.config.ts
+- frontend/README.md (existing production deployment guidance retained)
+- RELEASE-READINESS.md
+- README.md
+- PROJECT-HANDOVER.md
+- IMPLEMENTATION-CHANGELOG.md
+
+
+QA / code review additions (2026-12-03):
+- backend/internal/certificates/stripe_test.go
+- backend/internal/httpapi/middleware/security_headers_test.go
+- frontend/src/permissions/roles.test.ts
+- docs/quality/COURVERSE-QUALITY-ASSURANCE-AND-CODE-REVIEW-PROMPT.md
+- docs/quality/QUALITY-ASSURANCE-REPORT.md
+- docs/quality/TEST-MATRIX.md
+- docs/quality/SECURITY-REVIEW.md
+deploy/tests/test_validate_production_env.py
+backend/internal/certificates/payment_state_test.go
+backend/internal/certificates/repository.go (payment fulfilment state guard)
+docs/quality/QUALITY-ASSURANCE-REPORT.md (2026-12-04 execution evidence)
+docs/quality/TEST-MATRIX.md (validator and payment state coverage)
+PROJECT-HANDOVER.md (QA continuation)
+IMPLEMENTATION-CHANGELOG.md (QA continuation)
+README.md (quality assurance entry point)
+deploy/README.md (validator regression test command)
+docs/quality/SECURITY-REVIEW.md (payment state finding and remediation)
+
+
+2026-12-05 final internal engineering completion pass:
+- frontend/playwright.config.ts
+- frontend/e2e/critical-journeys.spec.ts
+- frontend/package.json (e2e script)
+- frontend/src/store/auth.store.ts
+- frontend/src/providers/AuthProvider.tsx
+- frontend/src/app/(learner)/layout.tsx
+- frontend/src/app/admin/layout.tsx
+- frontend/src/app/(auth)/layout.tsx
+- frontend/src/app/(public)/about/page.tsx
+- frontend/.github/workflows/ci.yml (removed stale duplicate workflow)
+- frontend/src/src/ (removed duplicate nested source tree)
+- frontend/e2e/critical-journeys.spec.ts
+- backend/internal/certificates/payment_state_test.go
+- backend/internal/certificates/paystack_test.go
+- backend/internal/certificates/repository_integration_test.go
+- backend/internal/httpapi/handlers/certificates_test.go
+- .github/workflows/backend-ci.yml
+- .github/workflows/frontend-ci.yml
+- docs/quality/FINAL-INTERNAL-ENGINEERING-REPORT.md
+- docs/quality/QUALITY-ASSURANCE-REPORT.md
+- docs/quality/TEST-MATRIX.md
+- docs/quality/SECURITY-REVIEW.md
+- README.md, PROJECT-HANDOVER.md, RELEASE-READINESS.md, frontend/README.md
+
+Continuation additions/updates:
+- frontend/e2e/critical-journeys.spec.ts (free enrolment/no-payment regression)
+- docs/quality/BRANCH-PROTECTION.md (verified remote status and administrator checklist)
+- docs/quality/FINAL-INTERNAL-ENGINEERING-REPORT.md
+- docs/quality/TEST-MATRIX.md
+- RELEASE-MANIFEST.txt
+- README.md, PROJECT-HANDOVER.md, frontend/README.md, PATCH-README.md

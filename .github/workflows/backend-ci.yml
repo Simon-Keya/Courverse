@@ -1,0 +1,72 @@
+name: Go API CI
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+permissions:
+  contents: read
+concurrency:
+  group: backend-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: backend
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: courverse_test
+          POSTGRES_USER: courverse
+          POSTGRES_PASSWORD: courverse_test
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U courverse -d courverse_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.13'
+          cache: true
+          cache-dependency-path: backend/go.mod
+      - name: Validate operational scripts
+        run: bash -n ops/backup-postgres.sh ops/restore-postgres.sh ops/prune-backups.sh tests/postgres-migration-smoke.sh
+      - run: go mod download
+      - run: go mod verify
+      - name: Scan Go dependencies and source for known vulnerabilities
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          govulncheck ./...
+      - name: Install and validate SQLC query sources
+        run: |
+          go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.29.0
+          sqlc generate
+          sqlc vet
+      - name: Verify gofmt
+        run: test -z "$(gofmt -l $(find . -name '*.go' -type f))"
+      - run: go test ./...
+      - run: go vet ./...
+      - run: go build -trimpath ./cmd/api
+      - run: go build -trimpath ./cmd/bootstrap-admin
+      - run: go build -trimpath ./cmd/worker
+      - name: Install migration CLI
+        run: go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@v4.18.2
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply schema and assert
+        env:
+          DATABASE_URL: postgres://courverse:courverse_test@localhost:5432/courverse_test?sslmode=disable
+        run: tests/postgres-migration-smoke.sh
+      - name: PostgreSQL integration and race tests
+        env:
+          TEST_DATABASE_URL: postgres://courverse:courverse_test@localhost:5432/courverse_test?sslmode=disable
+        run: |
+          test -n "$TEST_DATABASE_URL"
+          go test -race -p 1 ./...

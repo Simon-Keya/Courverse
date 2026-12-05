@@ -1,0 +1,457 @@
+openapi: 3.1.0
+info:
+  title: Courverse API
+  version: 0.3.0
+  description: Courverse modular-monolith API covering identity, catalogue, learning, certificates, payments and staff administration. Authenticated sessions use HttpOnly cookies.
+servers:
+  - url: http://localhost:8080/api/v1
+paths:
+  /staff/users:
+    get:
+      operationId: listAdminUsers
+      summary: Search and paginate user accounts
+      security: [{ accessCookie: [] }]
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { in: query, name: q, schema: { type: string, maxLength: 120 } }
+        - { in: query, name: status, schema: { type: string, enum: [ACTIVE, SUSPENDED, DEACTIVATED] } }
+      responses: { '200': { description: Paginated account directory }, '403': { description: Missing users.read permission } }
+  /staff/users/{userID}/status:
+    patch:
+      operationId: updateAdminUserStatus
+      summary: Suspend, reactivate or deactivate a user
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: userID, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, reason]
+              properties:
+                status: { type: string, enum: [ACTIVE, SUSPENDED, DEACTIVATED] }
+                reason: { type: string, maxLength: 500 }
+      responses: { '200': { description: Status updated, active sessions revoked when access is disabled }, '403': { description: Missing permission or protected account }, '404': { description: User not found } }
+  /staff/users/{userID}/roles:
+    put:
+      operationId: replaceAdminUserRoles
+      summary: Replace assigned roles for a user
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: userID, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roles, reason]
+              properties:
+                roles: { type: array, minItems: 1, uniqueItems: true, items: { type: string } }
+                reason: { type: string, maxLength: 500 }
+      responses: { '200': { description: Roles updated and audit logged }, '403': { description: Super Administrator permission required for privileged role changes }, '404': { description: User not found } }
+  /staff/roles:
+    get:
+      operationId: listAdminRoles
+      summary: List available system roles
+      security: [{ accessCookie: [] }]
+      responses: { '200': { description: Role directory }, '403': { description: Missing roles.manage permission } }
+  /staff/reports/overview:
+    get:
+      operationId: getAdminOverview
+      summary: Get platform operational counts
+      security: [{ accessCookie: [] }]
+      responses: { '200': { description: Aggregate counts for users, courses, enrolments, certificates and payments } }
+  /staff/audit-logs:
+    get:
+      operationId: listAdminAuditLogs
+      summary: Search and paginate audit events
+      security: [{ accessCookie: [] }]
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { in: query, name: action, schema: { type: string } }
+        - { in: query, name: resourceType, schema: { type: string } }
+      responses: { '200': { description: Paginated audit history without private before/after payloads } }
+  /staff/payments:
+    get:
+      operationId: listAdminPayments
+      summary: Read payment ledger records
+      description: Read-only. Payment state can only be confirmed by server-side provider verification and verified webhooks.
+      security: [{ accessCookie: [] }]
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: provider, schema: { type: string, enum: [stripe, paystack] } }
+        - { in: query, name: q, schema: { type: string } }
+      responses: { '200': { description: Paginated payment ledger } }
+  /staff/contributors:
+    get:
+      operationId: listStaffContributors
+      summary: List internal course contributors
+      security: [{ accessCookie: [] }]
+      responses: { '200': { description: Staff assignments aggregated from course_staff } }
+  /staff/rewards:
+    get:
+      operationId: listRewardLeaders
+      summary: List learners ranked by recorded XP transactions
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }]
+      responses: { '200': { description: Read-only XP transaction leaderboard } }
+  /auth/register:
+    post:
+      operationId: registerLearner
+      summary: Register a learner and enqueue email verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '202':
+          description: Account created; verification email queued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationResponse' }
+        '400': { description: Invalid request }
+        '409': { description: Account already exists }
+  /auth/login:
+    post:
+      operationId: login
+      summary: Authenticate and set secure session cookies
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 1, maxLength: 1024 }
+      responses:
+        '200':
+          description: Authenticated; cv_access and cv_refresh cookies are set
+          headers:
+            Set-Cookie: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { description: Invalid credentials }
+        '403': { description: Email verification required }
+  /auth/refresh:
+    post:
+      operationId: refreshSession
+      security: [{ refreshCookie: [] }]
+      responses:
+        '200':
+          description: Rotated session cookies; returns the current user and sets replacement HttpOnly cookies
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { description: Invalid, expired or reused refresh token }
+  /auth/logout:
+    post:
+      operationId: logout
+      security: [{ refreshCookie: [] }]
+      responses:
+        '204': { description: Session revoked and cookies cleared }
+  /auth/forgot-password:
+    post:
+      operationId: requestPasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties: { email: { type: string, format: email } }
+      responses:
+        '202':
+          description: Generic response to prevent account enumeration
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+  /auth/reset-password:
+    post:
+      operationId: resetPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string, maxLength: 512 }
+                password: { type: string, minLength: 12 }
+      responses:
+        '200': { description: Password updated and sessions revoked }
+        '400': { description: Invalid or expired reset token }
+  /auth/verify-email:
+    post:
+      operationId: verifyEmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties: { token: { type: string, maxLength: 512 } }
+      responses:
+        '200': { description: Email verified }
+        '400': { description: Invalid or expired token }
+  /auth/logout-all:
+    post:
+      operationId: logoutAllSessions
+      security: [{ accessCookie: [] }]
+      responses:
+        '204': { description: All sessions for the current account are revoked }
+        '401': { description: Unauthenticated }
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      security: [{ accessCookie: [] }]
+      responses:
+        '200':
+          description: Current authenticated user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { description: Unauthenticated }
+  /health/live:
+    get:
+      operationId: liveness
+      responses: { '200': { description: Process is alive } }
+  /health/ready:
+    get:
+      operationId: readiness
+      responses: { '200': { description: Database connection is ready }, '503': { description: Not ready } }
+  /categories:
+    get:
+      operationId: listPublicCategories
+      summary: List active catalogue categories
+      responses:
+        '200': { description: Active categories with published course counts }
+  /categories/slug/{slug}:
+    get:
+      operationId: getPublicCategoryBySlug
+      summary: Get a public category by slug
+      parameters: [{ in: path, name: slug, required: true, schema: { type: string } }]
+      responses: { '200': { description: Category and published course count }, '404': { description: Category not found } }
+  /courses:
+    get:
+      operationId: listPublishedCourses
+      summary: Search and browse published free courses
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
+        - { in: query, name: search, schema: { type: string, maxLength: 120 } }
+        - { in: query, name: difficulty, schema: { type: string, enum: [BEGINNER, INTERMEDIATE, ADVANCED, ALL_LEVELS] } }
+        - { in: query, name: categoryId, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Paginated published courses; course access is free }
+  /courses/{courseKey}:
+    get:
+      operationId: getPublishedCourse
+      summary: Get a published course by slug or UUID
+      parameters:
+        - { in: path, name: courseKey, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Published course details and public curriculum outline }
+        '404': { description: Course not found }
+  /staff/courses:
+    get:
+      operationId: listAssignedStaffCourses
+      security: [{ accessCookie: [] }]
+      responses: { '200': { description: Courses assigned to the current staff member } }
+    post:
+      operationId: createCourseDraft
+      security: [{ accessCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CourseDraft' }
+      responses: { '201': { description: Draft course created }, '403': { description: Missing courses.create permission } }
+  /staff/courses/{courseID}:
+    get:
+      operationId: getStaffCourseDraft
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: courseID, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Assigned course draft and editable curriculum }, '403': { description: Not assigned } }
+    patch:
+      operationId: updateCourseDraft
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: courseID, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CourseDraft' }
+      responses: { '200': { description: Draft updated }, '409': { description: Published course content is immutable } }
+  /staff/courses/{courseID}/versions:
+    post:
+      operationId: createCourseDraftVersion
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: courseID, required: true, schema: { type: string, format: uuid } }]
+      responses: { '201': { description: New editable draft cloned from the current published version; published version remains live } }
+  /staff/courses/{courseID}/modules:
+    post:
+      operationId: createCourseModule
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: courseID, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModuleInput' }
+      responses: { '201': { description: Module created in the current draft version } }
+  /staff/modules/{moduleID}/lessons:
+    post:
+      operationId: createCourseLesson
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: moduleID, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LessonInput' }
+      responses: { '201': { description: Lesson and first immutable lesson-content version created } }
+  /staff/courses/{courseID}/submit:
+    post:
+      operationId: submitCourseForReview
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: courseID, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Course submitted for review }, '409': { description: Draft is incomplete or not in a submittable state } }
+  /staff/review-queue:
+    get:
+      operationId: listAssignedReviewQueue
+      security: [{ accessCookie: [] }]
+      responses: { '200': { description: Submitted courses assigned to the reviewer or available to administrators }, '403': { description: Missing courses.review permission } }
+  /staff/courses/{courseID}/request-changes:
+    post:
+      operationId: requestCourseChanges
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: courseID, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewInput' }
+      responses: { '200': { description: Changes requested with reviewer feedback } }
+  /staff/courses/{courseID}/approve:
+    post:
+      operationId: approveCourse
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: courseID, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Course approved for administrator publication } }
+  /staff/courses/{courseID}/publish:
+    post:
+      operationId: publishCourse
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: courseID, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Approved version published and locked against mutation }, '409': { description: Course is not approved } }
+  /staff/categories:
+    post:
+      operationId: createCatalogueCategory
+      security: [{ accessCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryInput' }
+      responses: { '201': { description: Category created }, '403': { description: Missing categories.manage permission } }
+
+
+  /staff/assignable-users:
+    get:
+      operationId: listAssignableStaff
+      summary: Search active internal accounts eligible for a course assignment
+      security: [{ accessCookie: [] }]
+      parameters:
+        - { in: query, name: role, required: true, schema: { type: string, enum: [AUTHOR, REVIEWER, MANAGER] } }
+        - { in: query, name: q, schema: { type: string, maxLength: 100 } }
+      responses: { '200': { description: Eligible internal staff accounts }, '403': { description: Missing courses.assign_staff permission } }
+  /staff/courses/{courseID}/staff:
+    get:
+      operationId: listCourseStaff
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: courseID, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Current author, reviewer and manager assignments } }
+    post:
+      operationId: assignCourseStaff
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: courseID, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, role]
+              properties:
+                userId: { type: string, format: uuid }
+                role: { type: string, enum: [AUTHOR, REVIEWER, MANAGER] }
+      responses: { '201': { description: Assignment created }, '403': { description: Missing assignment permission }, '404': { description: User or course not found } }
+  /staff/courses/{courseID}/staff/{userID}/{role}:
+    delete:
+      operationId: removeCourseStaff
+      security: [{ accessCookie: [] }]
+      parameters:
+        - { in: path, name: courseID, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: userID, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: role, required: true, schema: { type: string, enum: [AUTHOR, REVIEWER, MANAGER] } }
+      responses: { '200': { description: Assignment removed }, '404': { description: Assignment not found } }
+  /staff/courses/{courseID}/assets/upload-url:
+    post:
+      operationId: createCourseAssetUploadURL
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: courseID, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileName, contentType, sizeBytes]
+              properties:
+                fileName: { type: string, maxLength: 180 }
+                contentType: { type: string, enum: [application/pdf, image/jpeg, image/png, image/webp] }
+                sizeBytes: { type: integer, minimum: 1, maximum: 52428800 }
+      responses: { '201': { description: Short-lived private presigned POST policy with a 50 MiB content-length ceiling }, '403': { description: Course assignment required }, '503': { description: Storage unavailable } }
+  /staff/courses/{courseID}/assets/{assetID}/complete:
+    post:
+      operationId: completeCourseAssetUpload
+      security: [{ accessCookie: [] }]
+      parameters:
+        - { in: path, name: courseID, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: assetID, required: true, schema: { type: string, format: uuid } }
+      responses: { '200': { description: Asset verified, malware scanned and made available }, '422': { description: Asset failed malware scanning } }
+  /staff/lesson-versions/{lessonVersionID}/assets:
+    post:
+      operationId: attachCourseAssetToLesson
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: lessonVersionID, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assetId, title]
+              properties:
+                assetId: { type: string, format: uuid }
+                title: { type: string }
+      responses: { '201': { description: Verified asset attached to editable lesson version } }
+  /staff/assets/{assetID}/download-url:
+    get:
+      operationId: createCourseAssetDownloadURL
+      security: [{ accessCookie: [] }]
+      parameters: [{ in: path, name: assetID, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Short-lived private presigned GET URL }, '404': { description: Asset not found or access denied } }

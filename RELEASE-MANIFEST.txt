@@ -1,0 +1,33 @@
+Courverse Final Internal Engineering Completion Release
+Release date: 2026-12-05
+Archive: Courverse-Final-Internal-Engineering-Completion-2026-12-05.zip
+Architecture: Go modular monolith (single Go module; separate API and worker processes), PostgreSQL, Next.js 15 / React 19 frontend.
+
+Authoritative report:
+  docs/quality/FINAL-INTERNAL-ENGINEERING-REPORT.md
+
+Supporting QA records:
+  docs/quality/QUALITY-ASSURANCE-REPORT.md
+  docs/quality/TEST-MATRIX.md
+  docs/quality/SECURITY-REVIEW.md
+  docs/quality/COURVERSE-QUALITY-ASSURANCE-AND-CODE-REVIEW-PROMPT.md
+
+Source completion includes Playwright configuration and 12 browser tests, payment/security regression additions, auth restoration and protected-route fixes, unsupported About-page claim removal, duplicate frontend source/workflow cleanup, strengthened CI gates and reconciled handover documentation.
+
+Workspace verification:
+  PASS: 6 Python production-environment validator tests.
+  PASS: YAML parse for 4 configuration/workflow files.
+  PASS: shell syntax for 5 scripts.
+  PASS: Python compilation.
+  PASS: gofmt for 58 Go files.
+  PASS: TypeScript/TSX syntax transpilation for 276 files (zero syntax diagnostics).
+  PASS: frontend package JSON and lockfile parse.
+
+Not executed in this workspace:
+  Go tests/vet/build/race (Go 1.24.13 toolchain download blocked; local Go 1.23.2).
+  npm typecheck/lint/Vitest/Next build/Playwright (npm ci timed out; dependencies unavailable).
+  PostgreSQL migrations/integration, Docker runtime, live SMTP/S3/ClamAV, Stripe/Paystack sandbox, backup restore drill, DAST and staging acceptance.
+
+Release status: internal source completion applied; NOT production-certified or launch-cleared. See the authoritative report for required external validation.
+
+Continuation update (2026-12-05): added a 12th Playwright journey for free enrolment and first-lesson access, asserting that no payment endpoint is called; refreshed test matrix, handover and branch-protection evidence. Read-only GitHub inspection confirmed remote main is unprotected, remote Actions has zero runs, remote workflows directory is absent, and connected permissions are pull-only.

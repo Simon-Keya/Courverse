@@ -25,9 +25,11 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - name: Install Playwright test runner
-        run: npm install --no-save --package-lock=false --ignore-scripts "@playwright/test@1.51.1"
-      - name: TypeScript
+        run: npm install --no-save --package-lock=false --ignore-scripts "@playwright/test@1.65.2"
+      - name: Application TypeScript
         run: npm run typecheck
+      - name: End-to-end TypeScript
+        run: npm run typecheck:e2e
       - name: ESLint
         run: npm run lint
       - name: Unit tests

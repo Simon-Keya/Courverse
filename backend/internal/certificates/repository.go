@@ -157,6 +157,83 @@ func (r *Repository) IssueFree(ctx context.Context, userID, courseID string) (Ce
 	return cert, nil
 }
 
+// GetByCredential retrieves a certificate by its public credential identifier.
+// It intentionally returns every status so verification can distinguish valid,
+// revoked and replaced certificates.
+func (r *Repository) GetByCredential(ctx context.Context, credentialID string) (Certificate, error) {
+	var cert Certificate
+
+	err := r.DB.QueryRow(ctx, `
+        SELECT id, credential_id, user_id, course_id, completion_id,
+               status, issued_at, course_title_snapshot, recipient_name_snapshot
+        FROM certificates
+        WHERE credential_id = $1`,
+		credentialID,
+	).Scan(
+		&cert.ID,
+		&cert.CredentialID,
+		&cert.UserID,
+		&cert.CourseID,
+		&cert.CompletionID,
+		&cert.Status,
+		&cert.IssuedAt,
+		&cert.CourseTitle,
+		&cert.LearnerName,
+	)
+
+	if err == pgx.ErrNoRows {
+		return Certificate{}, ErrNotFound
+	}
+	if err != nil {
+		return Certificate{}, err
+	}
+
+	return cert, nil
+}
+
+// ListMine returns every certificate belonging to a learner, newest first.
+// All statuses are included so learners can see revoked and replaced certificates.
+func (r *Repository) ListMine(ctx context.Context, userID string) ([]Certificate, error) {
+	rows, err := r.DB.Query(ctx, `
+        SELECT id, credential_id, user_id, course_id, completion_id,
+               status, issued_at, course_title_snapshot, recipient_name_snapshot
+        FROM certificates
+        WHERE user_id = $1
+        ORDER BY issued_at DESC, id DESC
+    `, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	certificates := make([]Certificate, 0)
+
+	for rows.Next() {
+		var cert Certificate
+		if err := rows.Scan(
+			&cert.ID,
+			&cert.CredentialID,
+			&cert.UserID,
+			&cert.CourseID,
+			&cert.CompletionID,
+			&cert.Status,
+			&cert.IssuedAt,
+			&cert.CourseTitle,
+			&cert.LearnerName,
+		); err != nil {
+			return nil, err
+		}
+
+		certificates = append(certificates, cert)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return certificates, nil
+}
+
 // CreatePaidOrder preserves the Stripe-compatible entry point for existing callers.
 func (r *Repository) CreatePaidOrder(ctx context.Context, userID, courseID string) (orderID, orderRef string, amountMinor int64, currency string, err error) {
 	return r.CreatePaidOrderForProvider(ctx, userID, courseID, "stripe")
@@ -446,7 +523,7 @@ func (r *Repository) ProcessPaystackWebhookEvent(
 	}
 
 	var paymentID, orderID, userID, completionID, courseID, expectedReference, expectedCurrency string
-	var paymentStatus, orderStatus string
+	var storedPaymentStatus, orderStatus string
 	var expectedAmount int64
 	err = tx.QueryRow(ctx, `
 		SELECT p.id,o.id,o.user_id,o.completion_id,cc.course_id,p.amount_minor,p.currency,o.order_reference,p.status::text,o.status::text
@@ -454,7 +531,7 @@ func (r *Repository) ProcessPaystackWebhookEvent(
 		JOIN certificate_orders o ON o.id=p.certificate_order_id
 		JOIN course_completions cc ON cc.id=o.completion_id
 		WHERE p.provider='paystack' AND p.provider_checkout_request_id=$1
-		FOR UPDATE OF p,o`, reference).Scan(&paymentID, &orderID, &userID, &completionID, &courseID, &expectedAmount, &expectedCurrency, &expectedReference, &paymentStatus, &orderStatus)
+		FOR UPDATE OF p,o`, reference).Scan(&paymentID, &orderID, &userID, &completionID, &courseID, &expectedAmount, &expectedCurrency, &expectedReference, &storedPaymentStatus, &orderStatus)
 	if err == pgx.ErrNoRows {
 		return ErrNotFound
 	}
@@ -464,7 +541,7 @@ func (r *Repository) ProcessPaystackWebhookEvent(
 	if clientReferenceID != expectedReference || amountMinor != expectedAmount || !strings.EqualFold(currency, strings.TrimSpace(expectedCurrency)) {
 		return ErrPaymentMismatch
 	}
-	if !canFulfillPaidOrder(paymentStatus, orderStatus) {
+	if !canFulfillPaidOrder(storedPaymentStatus, orderStatus) {
 		return ErrConflict
 	}
 

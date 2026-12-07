@@ -58,7 +58,7 @@ func (r *Repository) UpdateUserStatus(ctx context.Context, actorID, targetID, st
 			return err
 		}
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO audit_logs(actor_user_id,action,resource_type,resource_id,reason,before_state,after_state) VALUES($1,'admin.user.status_changed','user',$2,$3,jsonb_build_object('status',$4),jsonb_build_object('status',$5))`, actorID, targetID, reason, oldStatus, status); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO audit_logs(actor_user_id,action,resource_type,resource_id,reason,before_state,after_state) VALUES($1,'admin.user.status_changed','user',$2,$3,jsonb_build_object('status',$4::text),jsonb_build_object('status',$5::text))`, actorID, targetID, reason, oldStatus, status); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
